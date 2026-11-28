@@ -1,5 +1,5 @@
 
-name: Abdullah macOS Environment
+name: Abdullah macOS with Tailscale
 
 on:
   workflow_dispatch:
@@ -9,55 +9,34 @@ jobs:
     runs-on: macos-latest
     timeout-minutes: 350
 
-    env:
-      MAC_USERNAME: Abdullah
-
     steps:
-      - name: Show macOS Information
+      - name: System Information
         run: |
-          echo "===== ABDULLAH macOS ====="
+          echo "===== ABDULLAH MACOS ====="
           sw_vers
           uname -a
-          echo "CPU:"
           sysctl -n hw.ncpu
-          echo "RAM:"
           sysctl -n hw.memsize
 
-      - name: Show IP Addresses
+      - name: Install Tailscale
         run: |
-          echo "===== LOCAL IP ====="
-          ipconfig getifaddr en0 || true
-          echo "===== PUBLIC IP ====="
-          curl -fsS https://api.ipify.org || true
-          echo ""
+          brew install tailscale
+          tailscale version
 
-      - name: Install ngrok
+      - name: Check Tailscale
         run: |
-          brew install ngrok
-          ngrok version
+          echo "Tailscale installed successfully"
+          tailscale status || true
 
-      - name: Configure ngrok
-        env:
-          NGROK_AUTHTOKEN: ${{ secrets.NGROK_AUTHTOKEN }}
+      - name: Check Desktop Port
         run: |
-          if [ -z "$NGROK_AUTHTOKEN" ]; then
-            echo "Missing NGROK_AUTHTOKEN secret"
-            exit 1
-          fi
-          ngrok config add-authtoken "$NGROK_AUTHTOKEN"
-          ngrok config check
-
-      - name: Check VNC Service
-        run: |
-          echo "Checking local VNC port..."
           if nc -z 127.0.0.1 5900; then
-            echo "VNC service is listening."
+            echo "VNC service is running"
           else
-            echo "VNC service is not running."
-            echo "No public tunnel will be opened."
+            echo "VNC service is not running"
           fi
 
       - name: Keep Runner Active
         run: |
-          echo "Abdullah macOS environment is ready."
+          echo "Abdullah macOS environment ready"
           sleep 21000
