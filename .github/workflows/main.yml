@@ -1,5 +1,5 @@
 
-name: Abdullah macOS Virtual Machine
+name: Abdullah macOS Environment
 
 on:
   workflow_dispatch:
@@ -13,9 +13,9 @@ jobs:
       MAC_USERNAME: Abdullah
 
     steps:
-      - name: System Information
+      - name: Show macOS Information
         run: |
-          echo "===== ABDULLAH MACOS ====="
+          echo "===== ABDULLAH macOS ====="
           sw_vers
           uname -a
           echo "CPU:"
@@ -23,33 +23,41 @@ jobs:
           echo "RAM:"
           sysctl -n hw.memsize
 
+      - name: Show IP Addresses
+        run: |
+          echo "===== LOCAL IP ====="
+          ipconfig getifaddr en0 || true
+          echo "===== PUBLIC IP ====="
+          curl -fsS https://api.ipify.org || true
+          echo ""
+
       - name: Install ngrok
         run: |
           brew install ngrok
+          ngrok version
 
       - name: Configure ngrok
         env:
           NGROK_AUTHTOKEN: ${{ secrets.NGROK_AUTHTOKEN }}
         run: |
+          if [ -z "$NGROK_AUTHTOKEN" ]; then
+            echo "Missing NGROK_AUTHTOKEN secret"
+            exit 1
+          fi
           ngrok config add-authtoken "$NGROK_AUTHTOKEN"
-
-      - name: Show Local IP
-        run: |
-          echo "===== LOCAL IP ====="
-          ipconfig getifaddr en0 || true
-
-      - name: Show Public IP
-        run: |
-          echo "===== PUBLIC IP ====="
-          curl -fsS https://api.ipify.org
-          echo ""
-
-      - name: Verify ngrok
-        run: |
-          ngrok version
           ngrok config check
+
+      - name: Check VNC Service
+        run: |
+          echo "Checking local VNC port..."
+          if nc -z 127.0.0.1 5900; then
+            echo "VNC service is listening."
+          else
+            echo "VNC service is not running."
+            echo "No public tunnel will be opened."
+          fi
 
       - name: Keep Runner Active
         run: |
-          echo "Abdullah macOS is running"
+          echo "Abdullah macOS environment is ready."
           sleep 21000
