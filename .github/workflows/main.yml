@@ -1,5 +1,5 @@
 
-name: Abdullah macOS
+name: Abdullah macOS Virtual Machine
 
 on:
   workflow_dispatch:
@@ -13,11 +13,15 @@ jobs:
       MAC_USERNAME: Abdullah
 
     steps:
-      - name: macOS Information
+      - name: System Information
         run: |
-          echo "Welcome Abdullah"
+          echo "===== ABDULLAH MACOS ====="
           sw_vers
           uname -a
+          echo "CPU:"
+          sysctl -n hw.ncpu
+          echo "RAM:"
+          sysctl -n hw.memsize
 
       - name: Install ngrok
         run: |
@@ -29,10 +33,23 @@ jobs:
         run: |
           ngrok config add-authtoken "$NGROK_AUTHTOKEN"
 
+      - name: Show Local IP
+        run: |
+          echo "===== LOCAL IP ====="
+          ipconfig getifaddr en0 || true
+
+      - name: Show Public IP
+        run: |
+          echo "===== PUBLIC IP ====="
+          curl -fsS https://api.ipify.org
+          echo ""
+
       - name: Verify ngrok
         run: |
           ngrok version
+          ngrok config check
 
       - name: Keep Runner Active
         run: |
+          echo "Abdullah macOS is running"
           sleep 21000
