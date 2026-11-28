@@ -1,5 +1,5 @@
 
-name: macOS Environment
+name: Abdullah macOS
 
 on:
   workflow_dispatch:
@@ -9,14 +9,15 @@ jobs:
     runs-on: macos-latest
     timeout-minutes: 350
 
+    env:
+      MAC_USERNAME: Abdullah
+
     steps:
-      - name: Show macOS Information
+      - name: macOS Information
         run: |
           echo "Welcome Abdullah"
           sw_vers
           uname -a
-          sysctl -n hw.ncpu
-          sysctl -n hw.memsize
 
       - name: Install ngrok
         run: |
@@ -28,9 +29,8 @@ jobs:
         run: |
           ngrok config add-authtoken "$NGROK_AUTHTOKEN"
 
-      - name: Check Environment
+      - name: Verify ngrok
         run: |
-          echo "macOS environment is ready"
           ngrok version
 
       - name: Keep Runner Active
