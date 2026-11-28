@@ -1,42 +1,58 @@
 
-name: Abdullah macOS with Tailscale
+name: Abdullah Windows Virtual Machine
 
 on:
   workflow_dispatch:
 
 jobs:
-  macos:
-    runs-on: macos-latest
+  windows:
+    runs-on: windows-latest
     timeout-minutes: 350
 
     steps:
-      - name: System Information
+      - name: Windows System Information
+        shell: pwsh
         run: |
-          echo "===== ABDULLAH MACOS ====="
-          sw_vers
-          uname -a
-          sysctl -n hw.ncpu
-          sysctl -n hw.memsize
+          Write-Host "===== ABDULLAH WINDOWS ====="
+          Get-ComputerInfo |
+            Select-Object WindowsProductName, WindowsVersion, OsArchitecture
+          Write-Host "CPU:"
+          Get-CimInstance Win32_Processor |
+            Select-Object -ExpandProperty Name
+          Write-Host "RAM:"
+          Get-CimInstance Win32_ComputerSystem |
+            Select-Object -ExpandProperty TotalPhysicalMemory
 
       - name: Install Tailscale
+        shell: pwsh
         run: |
-          brew install tailscale
-          tailscale version
+          winget install --id Tailscale.Tailscale `
+            --exact --silent `
+            --accept-package-agreements `
+            --accept-source-agreements
 
-      - name: Check Tailscale
+      - name: Verify Tailscale
+        shell: pwsh
         run: |
-          echo "Tailscale installed successfully"
-          tailscale status || true
+          $ts = "$env:ProgramFiles\Tailscale\tailscale.exe"
+          if (Test-Path $ts) {
+            & $ts version
+          } else {
+            Write-Host "Tailscale installation needs verification"
+          }
 
-      - name: Check Desktop Port
+      - name: Network Information
+        shell: pwsh
         run: |
-          if nc -z 127.0.0.1 5900; then
-            echo "VNC service is running"
-          else
-            echo "VNC service is not running"
-          fi
+          Get-NetIPAddress -AddressFamily IPv4 |
+            Where-Object {
+              $_.IPAddress -notlike "169.254.*" -and
+              $_.IPAddress -ne "127.0.0.1"
+            } |
+            Select-Object InterfaceAlias, IPAddress
 
-      - name: Keep Runner Active
+      - name: Windows Status
+        shell: pwsh
         run: |
-          echo "Abdullah macOS environment ready"
-          sleep 21000
+          Write-Host "Windows environment is ready."
+          Write-Host "GitHub runner is temporary."
